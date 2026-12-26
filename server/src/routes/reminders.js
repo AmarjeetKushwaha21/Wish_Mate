@@ -5,7 +5,7 @@ import { ReminderJob } from '../models/ReminderJob.js';
 import { requireAuth } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { CHANNELS } from '../utils/constants.js';
-import { getAllChannelStatuses } from '../services/notification/registry.js';
+import { getAllChannelStatuses, getChannel } from '../services/notification/registry.js';
 import { processDueJobs } from '../services/reminder/schedulerService.js';
 
 const router = express.Router();
@@ -118,6 +118,14 @@ router.post('/:id/retry', async (req, res, next) => {
       return res.status(400).json({
         error: `Only failed or deferred jobs can be retried (current status: ${job.status}).`,
         code: 'NOT_RETRYABLE',
+      });
+    }
+
+    const channelMod = getChannel(job.channel);
+    if (!channelMod || !channelMod.isConfigured()) {
+      return res.status(503).json({
+        error: `The ${job.channel} channel is currently not configured or disabled.`,
+        code: 'CHANNEL_NOT_CONFIGURED',
       });
     }
 

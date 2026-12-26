@@ -155,6 +155,11 @@ export function WhatsAppSettingsPage() {
         </div>
       </div>
 
+      {/* Current Version Active Channel Notice */}
+      <div className="rounded-xl border border-brand-200 bg-brand-50/70 p-4 text-xs leading-relaxed text-brand-900 dark:border-brand-900 dark:bg-brand-950/40 dark:text-brand-100">
+        <strong>Current Version:</strong> Gmail SMTP (<Link to="/settings/email" className="underline font-medium">Email Notifications</Link>) is the only active automatic reminder channel. Automated WhatsApp notifications remain disabled (<code>WHATSAPP_ENABLED=false</code>). You can still send manual birthday wishes via <strong>wa.me</strong> from any birthday card or detail page.
+      </div>
+
       {/* Connection Status Card */}
       <div className="card-soft space-y-4 p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">

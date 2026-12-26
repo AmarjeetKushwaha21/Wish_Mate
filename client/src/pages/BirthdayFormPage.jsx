@@ -318,8 +318,8 @@ export function BirthdayFormPage() {
                   value={rule.channel}
                   onChange={(e) => updateRule(idx, { channel: e.target.value })}
                 >
-                  <option value="email">Email (to me)</option>
-                  <option value="whatsapp">WhatsApp (to me)</option>
+                  <option value="email">Email (active)</option>
+                  <option value="whatsapp">WhatsApp (disabled in this version)</option>
                 </Select>
                 <Input
                   type="time"

@@ -6,6 +6,7 @@ import { getEnv } from './config/env.js';
 import { getDbStatus } from './config/db.js';
 import { apiLimiter } from './middleware/rateLimits.js';
 import { csrfOriginCheck } from './middleware/csrfOrigin.js';
+import { requireDb } from './middleware/requireDb.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import authRoutes from './routes/auth.js';
 import birthdayRoutes from './routes/birthdays.js';
@@ -75,21 +76,21 @@ export function createApp() {
   app.use('/api', apiLimiter);
   app.use('/api', csrfOriginCheck);
 
-  // Core API routes
-  app.use('/api/auth', authRoutes);
-  app.use('/api/birthdays', birthdayRoutes);
-  app.use('/api/dashboard', dashboardRoutes);
-  app.use('/api/calendar', calendarRoutes);
-  app.use('/api/reminders', reminderRoutes);
-  app.use('/api/templates', templateRoutes);
-  app.use('/api/settings', settingsRoutes);
-  app.use('/api/account', accountRoutes);
-  app.use('/api/internal', internalRoutes);
+  // Core API routes (fail fast with 503 if MongoDB is disconnected)
+  app.use('/api/auth', requireDb, authRoutes);
+  app.use('/api/birthdays', requireDb, birthdayRoutes);
+  app.use('/api/dashboard', requireDb, dashboardRoutes);
+  app.use('/api/calendar', requireDb, calendarRoutes);
+  app.use('/api/reminders', requireDb, reminderRoutes);
+  app.use('/api/templates', requireDb, templateRoutes);
+  app.use('/api/settings', requireDb, settingsRoutes);
+  app.use('/api/account', requireDb, accountRoutes);
+  app.use('/api/internal', requireDb, internalRoutes);
 
   // Separate notification channel routes
-  app.use('/api/notifications/email', emailRoutes);
-  app.use('/api/notifications/whatsapp', whatsappRoutes);
-  app.use('/api/webhooks/whatsapp', whatsappWebhookRouter);
+  app.use('/api/notifications/email', requireDb, emailRoutes);
+  app.use('/api/notifications/whatsapp', requireDb, whatsappRoutes);
+  app.use('/api/webhooks/whatsapp', requireDb, whatsappWebhookRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -91,20 +91,35 @@ router.post('/verify-request', requireAuth, testNotificationLimiter, async (req,
       channel: 'email',
       type: 'auth',
       recipientMasked: maskEmail(req.user.email),
-      status: result.simulated ? 'skipped' : result.ok ? 'sent' : 'failed',
+      status: result.simulated ? 'skipped' : result.ok ? 'sent' : result.outcome === 'unknown_outcome' ? 'unknown_outcome' : 'failed',
       simulated: Boolean(result.simulated),
       providerMessageId: result.providerMessageId || null,
       safeError: result.safeError || null,
       completedAt: new Date(),
     });
 
+    if (result.notConfigured) {
+      return res.status(503).json({
+        ok: false,
+        error: result.safeError,
+        code: 'CHANNEL_NOT_CONFIGURED',
+      });
+    }
+
+    if (!result.simulated && !result.ok) {
+      return res.status(result.outcome === 'deferred' ? 429 : 502).json({
+        ok: false,
+        error: result.safeError || 'Unable to send verification email.',
+        code: result.outcome === 'unknown_outcome' ? 'UNKNOWN_OUTCOME' : 'EMAIL_SEND_FAILED',
+      });
+    }
+
     res.json({
+      ok: true,
       simulated: Boolean(result.simulated),
       message: result.simulated
         ? 'SIMULATED: Verification link logged to the server console (development mode).'
-        : result.ok
-          ? 'Verification email accepted by Gmail. Please check your inbox.'
-          : result.safeError || 'Unable to send verification email.',
+        : 'Verification email accepted by Gmail. Please check your inbox.',
     });
   } catch (err) {
     next(err);
@@ -130,12 +145,20 @@ router.post('/test', requireAuth, testNotificationLimiter, async (req, res, next
       });
     }
 
+    const logStatus = result.ok
+      ? 'sent'
+      : result.outcome === 'deferred'
+        ? 'deferred'
+        : result.outcome === 'unknown_outcome'
+          ? 'unknown_outcome'
+          : 'failed';
+
     await NotificationLog.create({
       userId: req.user._id,
       channel: 'email',
       type: 'test',
       recipientMasked: maskEmail(req.user.email),
-      status: result.ok ? 'sent' : result.outcome === 'deferred' ? 'deferred' : 'failed',
+      status: logStatus,
       simulated: false,
       providerMessageId: result.providerMessageId || null,
       safeError: result.safeError || null,
@@ -147,16 +170,22 @@ router.post('/test', requireAuth, testNotificationLimiter, async (req, res, next
       {
         $set: {
           'emailSettings.lastTestSentAt': new Date(),
-          'emailSettings.lastStatus': result.ok ? 'sent' : result.outcome,
+          'emailSettings.lastStatus': logStatus,
           'emailSettings.lastError': result.ok ? null : result.safeError,
         },
       }
     );
 
     if (!result.ok) {
-      return res.status(result.outcome === 'deferred' ? 429 : 502).json({
+      const httpCode = result.outcome === 'deferred' ? 429 : result.outcome === 'unknown_outcome' ? 504 : 502;
+      return res.status(httpCode).json({
         error: result.safeError || 'Failed to send test email.',
-        code: result.outcome === 'deferred' ? 'DAILY_CAP_REACHED' : 'EMAIL_SEND_FAILED',
+        code:
+          result.outcome === 'deferred'
+            ? 'DAILY_CAP_REACHED'
+            : result.outcome === 'unknown_outcome'
+              ? 'UNKNOWN_OUTCOME'
+              : 'EMAIL_SEND_FAILED',
       });
     }
 

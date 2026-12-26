@@ -152,8 +152,8 @@ export function SettingsPage() {
           </Field>
           <Field label="Default channel for new birthdays" htmlFor="s-ch">
             <Select id="s-ch" value={form.defaultChannel} onChange={(e) => setForm({ ...form, defaultChannel: e.target.value })}>
-              <option value="email">Email</option>
-              <option value="whatsapp">WhatsApp (personal)</option>
+              <option value="email">Email (Gmail SMTP — active)</option>
+              <option value="whatsapp">WhatsApp (disabled in this version)</option>
             </Select>
           </Field>
           <Field label="29 February in non-leap years" htmlFor="s-leap">

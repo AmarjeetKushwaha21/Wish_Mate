@@ -2,10 +2,13 @@
 
 WishMate is a private, responsive, production-oriented birthday reminder web application built with **React + Vite + Tailwind CSS** on the frontend and **Node.js + Express + MongoDB (Mongoose)** on the backend.
 
-- **No AI APIs or AI-generated wishes** — uses editable predefined templates (English, Hindi, Hinglish).
-- **No Redis, BullMQ, Docker, or TypeScript** — uses a MongoDB-backed job queue + `node-cron` + optional external cron endpoint.
-- **Strictly separated notification channels** — Email (Gmail SMTP) and personal WhatsApp (official Meta Cloud API) live in independent modules. Missing credentials never crash or block the app.
-- **Owner-only automated WhatsApp reminders** — automated reminders go strictly to the logged-in account owner's opted-in WhatsApp number, never to birthday contacts.
+## Current Release Notification Scope
+
+- **Active automatic channel:** **Gmail SMTP** (email verification, password reset, test email, and scheduled birthday reminder emails).
+- **WhatsApp automatic notifications:** **Disabled** (`WHATSAPP_ENABLED=false`). The isolated WhatsApp module stays ready for a future phase and missing WhatsApp credentials never affect startup or email reminders.
+- **Manual WhatsApp birthday wishes:** **Enabled** via `https://wa.me/...` using editable predefined templates (you review and press Send manually in WhatsApp).
+- **Browser Push Notifications:** Not implemented (out of scope).
+- **No AI APIs / No Redis / No BullMQ / No Docker / No TypeScript.**
 
 ## Quick Start (Local)
 
@@ -16,10 +19,12 @@ npm install
 copy .env.example .env
 # Generate random secrets for JWT_SECRET and CRON_SECRET:
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-# Paste your MongoDB Atlas MONGODB_URI into server/.env
+# Paste your MongoDB Atlas MONGODB_URI and optional Gmail SMTP credentials into server/.env
 npm run seed
 npm run dev
 ```
+
+Without Gmail credentials, set `EMAIL_PROVIDER=console` — verification/reset links print to the server console labelled `SIMULATED`, and reminder emails are marked `skipped` (never `sent`).
 
 ### 2. Client
 ```bash
@@ -37,21 +42,22 @@ Open `http://localhost:5173`. Vite proxies `/api` to `http://localhost:5000`.
 cd server
 npm test
 
-# Frontend build check
+# Frontend production build
 cd client
 npm run build
 ```
 
 ## Documentation
 
-- [WhatsApp Cloud API Setup Guide](docs/WHATSAPP_SETUP.md)
-- [Deployment Guide (Render + Vercel + Atlas)](docs/DEPLOYMENT.md)
+- [Deployment Guide (Render + Vercel + Atlas)](DEPLOYMENT.md)
+- [Detailed Deployment Checklist](docs/DEPLOYMENT.md)
 - [REST API Reference](docs/API.md)
+- [Future WhatsApp Cloud API Setup Guide](docs/WHATSAPP_SETUP.md)
 - [Build Progress](PROGRESS.md)
 
 ## Known Limitations
 
-- **Gmail SMTP:** Confirms message acceptance (`sent`), not final inbox delivery. Personal Gmail accounts allow roughly 500 emails/day (WishMate defaults to `GMAIL_DAILY_LIMIT=450` and defers excess reminders). Render's free tier blocks outbound SMTP.
-- **Meta WhatsApp Cloud API:** Test Mode only delivers to up to 5 manually allowed recipient numbers. Production messaging requires Meta Business verification, an approved `wishmate_reminder` template, a dedicated phone number, and a valid payment method.
-- **Profile Photos:** Stored directly in MongoDB (max 200 KB JPEG/PNG/WebP, resized in browser) so ephemeral hosts like Render don't lose uploads.
-- **Legal Pages:** Privacy Policy, Terms, and Contact pages are starter templates and must be reviewed with your real details before public launch.
+- **Gmail SMTP:** Confirms message acceptance (`sent`), not final inbox delivery. Personal Gmail accounts allow roughly 500 emails/day (WishMate defaults to `GMAIL_DAILY_LIMIT=450` and defers excess reminders). Render's **free tier** blocks outbound SMTP port 465.
+- **WhatsApp automatic reminders:** Kept disabled (`WHATSAPP_ENABLED=false`) in this version.
+- **Profile Photos:** Stored in MongoDB (max 200 KB JPEG/PNG/WebP, resized in browser) so ephemeral hosts like Render do not lose uploads.
+- **Legal Pages:** Privacy Policy, Terms, and Contact pages are starter templates that must be reviewed with your real details before public launch.

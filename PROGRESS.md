@@ -3,14 +3,20 @@
 - [x] **Phase 1:** Project setup, design system (light + dark mode), responsive layouts (375px bottom bar / 1280px sidebar), Landing & static pages, Auth UI.
 - [x] **Phase 2:** MongoDB models & indexes, Auth (bcrypt + httpOnly JWT cookie + CSRF Origin check + single-use tokens), Birthday CRUD, Dashboard, Calendar (Month/Week/Year).
 - [x] **Phase 3:** Notification channel registry, isolated Gmail SMTP / console (SIMULATED) email channel, `luxon` date/leap/timezone/quiet-hours math, MongoDB-backed job scheduler (`node-cron` + `/api/internal/run-reminders`), Notification History, Email Notifications settings page.
-- [x] **Phase 4:** Isolated official Meta WhatsApp Cloud API personal reminder channel (`channels/whatsapp/`), Settings → WhatsApp Notifications page (`+91` default, E.164, explicit consent + timestamp + revoke, test button, setup guide), Webhook verification + HMAC-SHA256 delivery statuses + `STOP` opt-out revocation.
+- [x] **Phase 4:** Isolated official Meta WhatsApp Cloud API channel code (`WHATSAPP_ENABLED=false` — kept disabled for the current release; manual `wa.me` wishes active).
 - [x] **Phase 5:** Predefined English/Hindi/Hinglish wish templates + seed script, manual `wa.me` composer, CSV import (preview, errors, duplicate warnings, never overwrite) & formula-safe CSV/ICS exports, profile photo resize, data export, password-confirmed account deletion.
-- [x] **Phase 6 (Automated):** Backend Vitest suite (`4/4` files, `15/15` tests passed with mocked providers), frontend production build (`vite build` succeeded), channel isolation + secret scan clean, empty-credentials startup & Vite `/api/health` proxy verified, docs completed, Git commit created.
-- [ ] **Manual Browser Verification (375px / 1280px):** Automated Chrome DevTools check could not connect because Chrome remote debugging (`DevToolsActivePort`) is not enabled on this machine. Please test visually after enabling remote debugging or opening `http://localhost:5173`.
-
-## Pending Manual Steps (User)
-- Create MongoDB Atlas cluster and copy `server/.env.example` → `server/.env`, then set `MONGODB_URI`, `JWT_SECRET`, and `CRON_SECRET`.
-- Configure Gmail App Password (`EMAIL_PROVIDER=gmail`, `GMAIL_USER`, `GMAIL_APP_PASSWORD`) and verify one real test email.
-- Configure Meta Developer App, WhatsApp Cloud API credentials, approve `wishmate_reminder` template, set up webhook, and verify one real authorized test WhatsApp notification.
-- Update `client/vercel.json` with your Render backend URL before deploying to Vercel.
-- Review Privacy Policy, Terms, and Contact legal template text before public launch.
+- [x] **Phase 6 (Gmail-Only Production Audit & Prep):**
+  - Confirmed Gmail SMTP is the **only active automatic notification channel**, WhatsApp automatic notifications stay disabled (`WHATSAPP_ENABLED=false`), no Browser Push Notifications exist, and manual `wa.me` wishes remain active.
+  - Added `requireDb` middleware returning `503 DB_UNAVAILABLE` when MongoDB is disconnected (while keeping `/api/health` at `200` and unknown routes at `404`).
+  - Fixed `cancelPendingJobsForBirthday` so editing a birthday date/time regenerates unsent jobs cleanly while preserving sent/failed/unknown records for duplicate prevention.
+  - Preserved `unknown_outcome` status on SMTP timeouts and fixed `verify-request` to return proper `503`/`502` when Gmail mode is unconfigured or fails.
+  - Added `503 CHANNEL_NOT_CONFIGURED` guard when retrying disabled/unconfigured channel jobs.
+  - Clarified Gmail-only active status in Birthday Form, Settings, and WhatsApp Settings UI.
+  - Added `server/package.json` `engines` (`node >=20.0.0`), `render.yaml` Blueprint, and security headers in `client/vercel.json`.
+  - Updated `README.md`, `DEPLOYMENT.md`, and `docs/DEPLOYMENT.md`.
+  - Added `tests/gmail-only-audit.test.js` covering end-to-end email verification, test emails, daily cap deferral, birthday-edit job regeneration, `Asia/Kolkata` vs `America/New_York` timezones, `unknown_outcome` retry locks, `/api/internal/run-reminders` auth, and `requireDb` `503`.
+- [ ] **Manual Verification & Deploy (User):**
+  - Visually inspect pages at `375px` and `1280px` in browser (automated Chrome DevTools check previously blocked because remote debugging wasn't enabled).
+  - Configure real Gmail App Password in `server/.env` and send one live test email.
+  - Deploy backend to Render (note: free tier blocks SMTP port 465), frontend to Vercel (replace placeholder in `client/vercel.json`), and configure `cron-job.org`.
+  - Review Privacy Policy, Terms, and Contact starter text before public launch.

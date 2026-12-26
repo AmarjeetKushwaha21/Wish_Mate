@@ -336,18 +336,15 @@ export async function runReminderCycle({ now = new Date() } = {}) {
   return { generated: gen, processed: proc };
 }
 
+/**
+ * Removes unsent pending/deferred jobs when a birthday is edited or deleted so
+ * updated schedules regenerate cleanly. Sent/failed/unknown_outcome records
+ * are preserved to guarantee duplicate prevention.
+ */
 export async function cancelPendingJobsForBirthday(userId, birthdayId) {
-  await ReminderJob.updateMany(
-    {
-      userId,
-      birthdayId,
-      status: { $in: ['pending', 'deferred'] },
-    },
-    {
-      $set: {
-        status: 'cancelled',
-        lastError: 'Cancelled because the birthday or its reminders were updated/deleted.',
-      },
-    }
-  );
+  await ReminderJob.deleteMany({
+    userId,
+    birthdayId,
+    status: { $in: ['pending', 'deferred'] },
+  });
 }

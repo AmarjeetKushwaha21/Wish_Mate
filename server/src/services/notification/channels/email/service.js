@@ -139,8 +139,19 @@ export async function sendAuthEmail({ type, to, name, link }) {
       ? buildVerificationEmail({ name, verifyUrl: link })
       : buildPasswordResetEmail({ name, resetUrl: link });
 
-  if (cfg.provider !== 'gmail' || !cfg.hasGmailCreds) {
+  if (cfg.provider !== 'gmail') {
     return sendConsoleAuthEmail({ to, subject: content.subject, text: content.text, link });
+  }
+
+  if (!cfg.hasGmailCreds) {
+    return {
+      ok: false,
+      notConfigured: true,
+      simulated: false,
+      outcome: 'failed',
+      retryable: false,
+      safeError: 'Gmail SMTP is not configured. Missing GMAIL_USER or GMAIL_APP_PASSWORD.',
+    };
   }
 
   const result = await sendViaGmail({
